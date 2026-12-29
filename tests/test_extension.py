@@ -319,3 +319,70 @@ def test_shortcut_alt_x_manifest_and_popup():
     html = (ROOT / 'popup' / 'index.html').read_text(encoding='utf-8')
     assert '<kbd>Alt</kbd><b>+</b><kbd>X</kbd>' in html
     assert '<kbd>Shift</kbd>' not in html
+
+
+def test_archived_chats_are_protected_separately_from_pane_side():
+    """Arquivadas usa painel próprio; nomes, prévias, horários e avatares ficam protegidos."""
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        try:
+            page = browser.new_page(viewport={'width':1024,'height':900})
+            setup_wa(page)
+            page.evaluate("""() => {
+              const side = document.createElement('aside');
+              side.id = 'side';
+              side.style.cssText = 'position:absolute;top:0;left:0;width:300px;height:850px;background:#151515';
+              side.innerHTML = `<header style="height:110px;padding:10px"><h2>Arquivadas</h2></header>
+                <div role="row" id="archived-chat" style="display:flex;align-items:center;height:78px;padding:8px">
+                  <div style="width:42px;height:42px;border-radius:50%;overflow:hidden">
+                    <img id="archived-avatar" width="42" height="42" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+                  </div>
+                  <div style="flex:1;margin-left:10px">
+                    <div class="_ak8q"><span id="archived-name">Grupo de trabalho</span></div>
+                    <div id="archived-preview" class="_ak8k">Mensagem arquivada recente</div>
+                  </div>
+                  <span id="archived-time">16:30</span>
+                </div>`;
+              document.querySelector('#app').append(side);
+            }""")
+            page.wait_for_function("document.querySelector('#archived-chat')?.dataset.nbArchivedRow === 'true'")
+            assert page.locator('#archived-name').evaluate('(el)=>getComputedStyle(el).color') == 'rgba(0, 0, 0, 0)'
+            assert page.locator('#archived-preview').evaluate('(el)=>getComputedStyle(el).filter').startswith('blur(')
+            assert page.locator('#archived-time').evaluate('(el)=>getComputedStyle(el).filter').startswith('blur(')
+            assert page.locator('#archived-avatar').evaluate('(el)=>getComputedStyle(el).filter').startswith('blur(')
+            page.evaluate("chrome.storage.local.set({neblinaSettings:{enabled:false}})")
+            page.wait_for_function("getComputedStyle(document.querySelector('#archived-time')).filter === 'none'")
+        finally:
+            browser.close()
+
+
+def test_group_participant_subtitle_and_pinned_strip_blur_without_controls():
+    """Protege linha dos participantes e mensagem fixada, sem borrar o ícone de pin."""
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        try:
+            page = browser.new_page(viewport={'width':1024,'height':900})
+            setup_wa(page)
+            page.evaluate("""() => {
+              const header = document.querySelector('#main header');
+              document.querySelector('#mock-status').textContent = 'Ana, Bruno, Carla, Você';
+              const bar = document.createElement('section');
+              bar.id='pinned-bar';
+              bar.style.cssText='display:flex;align-items:center;gap:14px;height:50px;width:100%;background:#292929;';
+              bar.innerHTML = '<span data-icon="pin" id="pin-icon">📌</span>' +
+                '<div id="pinned-content"><span id="pinned-author">Bruno: </span>' +
+                '<span id="pinned-text">Segredo da mensagem fixada</span></div>';
+              header.after(bar);
+            }""")
+            page.wait_for_function("document.querySelector('#mock-status')?.dataset.nbGroupSubtitle === 'true'")
+            page.wait_for_function("document.querySelector('#pinned-text')?.dataset.nbPinnedPreview === 'true'")
+            assert page.locator('#mock-status').evaluate('(el)=>getComputedStyle(el).filter').startswith('blur(')
+            assert page.locator('#pinned-text').evaluate('(el)=>getComputedStyle(el).filter').startswith('blur(')
+            assert page.locator('#pinned-author').evaluate('(el)=>getComputedStyle(el).filter').startswith('blur(')
+            assert page.locator('#pin-icon').evaluate('(el)=>getComputedStyle(el).filter') == 'none'
+            page.locator('#pinned-text').hover()
+            page.wait_for_function("getComputedStyle(document.querySelector('#pinned-text')).filter === 'none'")
+            page.mouse.move(850,550)
+            page.wait_for_function("getComputedStyle(document.querySelector('#pinned-text')).filter.startsWith('blur(')")
+        finally:
+            browser.close()

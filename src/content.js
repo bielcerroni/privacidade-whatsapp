@@ -45,7 +45,7 @@
       shield.setAttribute('aria-label', 'Modo escudo de privacidade');
       const content = document.createElement('div');
       content.className = 'nb-shield-card';
-      content.innerHTML = '<span class="nb-shield-mark" aria-hidden="true">✦</span><div class="nb-shield-eyebrow">NEBLINA</div><h1>Suas conversas estão protegidas</h1><p>O WhatsApp Web está temporariamente oculto neste navegador.</p><button type="button" id="nb-unlock">Revelar WhatsApp</button><small>Atalho: Alt + Shift + B para ligar/desligar a proteção</small>';
+      content.innerHTML = '<span class="nb-shield-mark" aria-hidden="true">✦</span><div class="nb-shield-eyebrow">NEBLINA</div><h1>Suas conversas estão protegidas</h1><p>O WhatsApp Web está temporariamente oculto neste navegador.</p><button type="button" id="nb-unlock">Revelar WhatsApp</button><small>Atalho: Alt + X para ligar/desligar a proteção</small>';
       shield.append(content);
       content.querySelector('button').addEventListener('click', () => {
         chrome.storage.local.get(KEY, (result) => {
@@ -118,12 +118,157 @@
     }
   }
 
+
+  // A lista de Arquivadas é renderizada em uma vista separada do #pane-side.
+  // Identificamos somente o título no topo do painel para não confundir com
+  // o atalho "Arquivadas" que aparece na lista de conversas normal.
+  function archivedListRoot() {
+    const panel = document.getElementById('side') ||
+      document.querySelector('[data-testid="archived-chats-list"]');
+    if (!panel) return null;
+    const bounds = panel.getBoundingClientRect();
+    const heading = [...panel.querySelectorAll('h1, h2, h3, [role="heading"], span, div')]
+      .find(node => {
+        const direct = [...node.childNodes]
+          .filter(child => child.nodeType === Node.TEXT_NODE)
+          .map(child => child.textContent.trim()).join('');
+        const rect = node.getBoundingClientRect();
+        return direct === 'Arquivadas' && rect.width > 0 &&
+          rect.top >= bounds.top && rect.top < bounds.top + 118;
+      });
+    if (heading) {
+      panel.dataset.nbArchivedView = 'true';
+      return panel;
+    }
+    delete panel.dataset.nbArchivedView;
+    return null;
+  }
+
+  function markArchivedRows() {
+    const panel = archivedListRoot();
+    if (!panel) return;
+    const panelRect = panel.getBoundingClientRect();
+    const rows = new Set(panel.querySelectorAll(
+      '[role="row"], [role="gridcell"], [role="listitem"], ' +
+      '[data-testid="cell-frame-container"], [data-testid="chatlist-row"], ' +
+      '[data-testid*="chat-list-item"], ._ak72'
+    ));
+    // Fallback: cada chat tem um avatar e uma linha clicável, mesmo sem testid.
+    for (const avatar of panel.querySelectorAll('img, [data-testid="avatar"], [data-testid="group-avatar"]')) {
+      const imgRect = avatar.getBoundingClientRect();
+      if (imgRect.width < 18 || imgRect.width > 95 || imgRect.top < panelRect.top + 110) continue;
+      for (let row = avatar.parentElement, depth = 0; row && row !== panel && depth < 7; row = row.parentElement, depth++) {
+        const rect = row.getBoundingClientRect();
+        if (rect.width >= panelRect.width * .65 && rect.height >= 47 &&
+            rect.height <= 125 && rect.top >= panelRect.top + 105) {
+          rows.add(row);
+          break;
+        }
+      }
+    }
+
+    for (const row of rows) {
+      if (!(row instanceof HTMLElement) || row.closest('#nb-privacy-shield')) continue;
+      const bounds = row.getBoundingClientRect();
+      if (bounds.width < 130 || bounds.height < 38 || bounds.height > 150 ||
+          bounds.top < panelRect.top + 105) continue;
+      row.dataset.nbArchivedRow = 'true';
+      const title = row.querySelector('[data-testid="cell-frame-title"], ._ak8q, [data-testid="chat-list-item-title"]');
+      if (title && firstTextNode(title)) markNameNode(title, '118px');
+      const preview = row.querySelector('[data-testid="cell-frame-secondary"], ._ak8k, ' +
+        '[data-testid="chat-list-item-message"], [data-testid="last-message"]');
+      if (preview) preview.dataset.nbArchivedPreview = 'true';
+      // Estruturas novas podem não ter classes semânticas. Só marcamos folhas
+      // de texto dentro da linha, nunca o contador de mensagens ou os botões.
+      const leaves = [...row.querySelectorAll('span, strong, b, p, div')]
+        .filter(node => [...node.childNodes].some(child =>
+          child.nodeType === Node.TEXT_NODE && child.textContent.trim()));
+      for (const leaf of leaves) {
+        if (leaf.closest('button, [role="button"], [data-nb-name-mask], [data-nb-archived-preview]')) continue;
+        if (leaf.matches('[data-nb-sidebar-time], time') ||
+            leaf.closest('[data-testid="cell-frame-time"], [data-testid="chat-list-item-time"]')) continue;
+        const rect = leaf.getBoundingClientRect();
+        if (rect.left > bounds.left + bounds.width * .76) continue; // horas/contadores
+        if (rect.top < bounds.top + bounds.height * .53) leaf.dataset.nbArchivedName = 'true';
+        else leaf.dataset.nbArchivedPreview = 'true';
+      }
+    }
+  }
+
+
+  function markGroupSubtitles() {
+    const header = document.querySelector('#main header');
+    if (!header) return;
+    const button = header.querySelector('[data-testid="conversation-info-header-button"]');
+    if (!button) return;
+    const semantic = button.querySelector(
+      '[data-testid="conversation-info-header-chat-subtitle"], ' +
+      '[data-testid="chat-subtitle"], [data-testid="conversation-subtitle"]'
+    );
+    if (semantic && !semantic.closest('[data-nb-name-mask]')) {
+      semantic.dataset.nbGroupSubtitle = 'true';
+      return;
+    }
+    // A linha secundária de um grupo pode conter nomes separados por vírgulas.
+    // O conteúdo só é inspecionado localmente para reconhecer a região visual.
+    for (const node of button.querySelectorAll('span, div')) {
+      if (node.closest('[data-nb-name-mask], [data-nb-group-subtitle]')) continue;
+      const direct = [...node.childNodes].filter(child => child.nodeType === Node.TEXT_NODE)
+        .map(child => child.textContent.trim()).join('');
+      if (direct.includes(',') && direct.length > 4) {
+        node.dataset.nbGroupSubtitle = 'true';
+        break;
+      }
+    }
+  }
+
+  function markPinnedPreview() {
+    const main = document.getElementById('main');
+    const header = main?.querySelector('header');
+    if (!main || !header) return;
+    const h = header.getBoundingClientRect();
+    const nearHeader = node => {
+      const r = node.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 &&
+        r.top >= h.bottom - 9 && r.top < h.bottom + 110;
+    };
+    const semantic = main.querySelectorAll(
+      '[data-testid="pinned-message-text"], [data-testid="pinned-message-preview"], ' +
+      '[data-testid="pinned-msg-text"], [data-testid="pinned-message-content"]'
+    );
+    for (const element of semantic) if (nearHeader(element)) {
+      element.dataset.nbPinnedPreview = 'true';
+    }
+    // Fallback: a barra logo abaixo do cabeçalho possui o ícone de fixação.
+    for (const pin of main.querySelectorAll(
+      '[data-icon="pin"], [data-icon="pinned"], [data-testid="pinned-message-icon"], ' +
+      '[data-testid="pinned-msg-icon"], [aria-label*="fixad" i]'
+    )) {
+      if (!nearHeader(pin)) continue;
+      let bar = pin.parentElement;
+      while (bar && bar !== main) {
+        const r = bar.getBoundingClientRect();
+        if (r.width > main.clientWidth * .45 && r.height >= 30 && r.height < 100 &&
+            nearHeader(bar)) break;
+        bar = bar.parentElement;
+      }
+      if (!bar || bar === main) continue;
+      for (const node of bar.querySelectorAll('span, strong, b, p, div')) {
+        if (node === pin || node.contains(pin) ||
+            node.closest('button, [role="button"], [data-nb-pinned-preview]')) continue;
+        const directText = [...node.childNodes].some(child =>
+          child.nodeType === Node.TEXT_NODE && child.textContent.trim());
+        if (directText) node.dataset.nbPinnedPreview = 'true';
+      }
+    }
+  }
+
   function markSidebarTimes() {
-    const list = document.getElementById('pane-side');
-    if (!list) return;
+    const lists = [document.getElementById('pane-side'), archivedListRoot()].filter(Boolean);
+    if (!lists.length) return;
     const timePattern = /^(?:[01]?\d|2[0-3]):[0-5]\d$/;
     const datePattern = /^\d{1,2}\/\d{1,2}\/(?:\d{2}|\d{4})$/;
-    for (const node of list.querySelectorAll('span, time, div')) {
+    for (const list of lists) for (const node of list.querySelectorAll('span, time, div')) {
       if (node.dataset.nbSidebarTime === 'true') continue;
       if (node.children.length > 2) continue;
       const direct = Array.from(node.childNodes)
@@ -168,7 +313,7 @@
     const photos = document.querySelectorAll('#pane-side img, #main img, #side img, [data-testid="avatar"] img, [data-testid="group-avatar"] img');
     for (const img of photos) {
       if (img.dataset.nbAvatarImage) continue;
-      const inList = Boolean(img.closest('#pane-side [role="row"], #pane-side [role="gridcell"], #pane-side [data-testid="chatlist-row"]'));
+      const inList = Boolean(img.closest('#pane-side [role="row"], #pane-side [role="gridcell"], #pane-side [data-testid="chatlist-row"], [data-nb-archived-row]'));
       const inHeader = Boolean(img.closest('#main header, #side header'));
       const semantic = Boolean(img.closest('[data-testid*="avatar"], [data-testid*="profile"], [data-testid*="participant"]'));
       const inMain = Boolean(img.closest('#main'));
@@ -396,7 +541,10 @@
   function scanDom() {
     scanScheduled = false;
     markNames();
+    markArchivedRows();
     markSidebarTimes();
+    markGroupSubtitles();
+    markPinnedPreview();
     markAvatars();
     markReplyPreviews();
   }

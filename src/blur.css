@@ -140,6 +140,54 @@ html[data-nb-active="true"][data-nb-previews="true"][data-nb-reveal="hover"] #pa
   time
 ):hover {filter: none !important;}
 
+
+/* Arquivadas: vista separada da lista normal (sem depender de #pane-side). */
+html[data-nb-active="true"][data-nb-names="true"] [data-nb-archived-row] [data-nb-archived-name] {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-names="true"][data-nb-reveal="hover"] [data-nb-archived-row] [data-nb-archived-name]:hover {
+  filter: none !important;
+}
+html[data-nb-active="true"][data-nb-previews="true"] [data-nb-archived-row] :is(
+  [data-nb-archived-preview], [data-nb-sidebar-time], time,
+  [data-testid="cell-frame-time"], [data-testid="chat-list-item-time"]
+) {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-previews="true"][data-nb-reveal="hover"] [data-nb-archived-row] :is(
+  [data-nb-archived-preview], [data-nb-sidebar-time], time,
+  [data-testid="cell-frame-time"], [data-testid="chat-list-item-time"]
+):hover {filter: none !important;}
+
+/* Fotos novas nas Arquivadas: proteção imediata, inclusive antes da varredura. */
+html[data-nb-active="true"][data-nb-avatars="true"] [data-nb-archived-row] img:not([data-nb-avatar-image]) {
+  filter: blur(var(--nb-avatar-blur)) saturate(.9) !important;
+}
+html[data-nb-active="true"][data-nb-avatars="true"][data-nb-reveal="hover"] [data-nb-archived-row] img:not([data-nb-avatar-image]):hover {
+  filter: none !important;
+}
+
+/* Participantes abaixo do nome do grupo; não cobre os botões do cabeçalho. */
+html[data-nb-active="true"][data-nb-names="true"] #main header [data-nb-group-subtitle] {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-names="true"][data-nb-reveal="hover"] #main header :is(
+  [data-nb-group-subtitle]:hover,
+  [data-nb-name-zone]:hover [data-nb-group-subtitle]
+) {filter: none !important;}
+
+/* Conteúdo da faixa de mensagem fixada (autor e prévia), preservando o alfinete. */
+html[data-nb-active="true"][data-nb-messages="true"] #main [data-nb-pinned-preview] {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-messages="true"][data-nb-reveal="hover"] #main [data-nb-pinned-preview]:hover {
+  filter: none !important;
+}
+
 /* Mensagens: blur da bolha inteira para cobrir também horário, checks e metadados. */
 html[data-nb-active="true"][data-nb-messages="true"] #main [data-testid="msg-container"] {
   filter: blur(var(--nb-blur)) !important;

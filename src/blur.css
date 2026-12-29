@@ -340,3 +340,66 @@ html[data-nb-active="true"][data-nb-shield="true"] #app {
 #nb-privacy-shield small{display:block!important;margin-top:15px!important;color:#9CB8B7!important;font-size:12px!important}
 
 @media(prefers-reduced-motion:reduce){html[data-nb-active="true"] #app *,html[data-nb-active="true"] #pane-side *{transition:none!important}}
+
+
+/* 0.1.9: a tela Arquivadas usa uma gaveta separada do #pane-side. */
+html[data-nb-active="true"][data-nb-names="true"] [data-testid="archived-drawer"] [data-testid="archived-chatlist"] :is(
+  [data-testid="cell-frame-title"] [title],
+  [data-testid="cell-frame-label"] [title]
+):not([data-nb-name-mask]) {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-names="true"][data-nb-reveal="hover"] [data-testid="archived-drawer"] [data-testid="archived-chatlist"] :is(
+  [data-testid="cell-frame-title"] [title],
+  [data-testid="cell-frame-label"] [title]
+):hover {filter: none !important;}
+html[data-nb-active="true"][data-nb-previews="true"] [data-testid="archived-drawer"] [data-testid="archived-chatlist"] :is(
+  [data-testid="cell-frame-secondary"],
+  [data-testid="chat-list-timestamp"]
+) {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-previews="true"][data-nb-reveal="hover"] [data-testid="archived-drawer"] [data-testid="archived-chatlist"] :is(
+  [data-testid="cell-frame-secondary"],
+  [data-testid="chat-list-timestamp"]
+):hover {filter: none !important;}
+html[data-nb-active="true"][data-nb-avatars="true"] [data-testid="archived-drawer"] [data-testid="archived-chatlist"] [data-testid="cell-frame-container"] img:not(.emoji):not([data-nb-avatar-image]) {
+  filter: blur(var(--nb-avatar-blur)) saturate(.9) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-avatars="true"][data-nb-reveal="hover"] [data-testid="archived-drawer"] [data-testid="archived-chatlist"] [data-testid="cell-frame-container"] img:not(.emoji):not([data-nb-avatar-image]):hover {
+  filter: none !important;
+}
+
+/* O subtítulo de participantes é irmão do título dentro do cabeçalho. */
+html[data-nb-active="true"][data-nb-names="true"] #main :is(
+  header [data-testid="chat-subtitle"],
+  [data-testid="conversation-info-header-content"] [data-testid="chat-subtitle"]
+) {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-names="true"][data-nb-reveal="hover"] #main :is(
+  header [data-testid="chat-subtitle"],
+  [data-testid="conversation-info-header-content"] [data-testid="chat-subtitle"]
+):hover {filter: none !important;}
+
+/* Figurinha dupla: cada grouped-sticker-item tem seu próprio filtro e hover. */
+html[data-nb-active="true"]:is([data-nb-messages="true"],[data-nb-media="true"]) #main [data-id^="grouped-sticker--"] [data-testid="grouped-sticker-item"] {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"]:is([data-nb-messages="true"],[data-nb-media="true"]) #main [data-id^="grouped-sticker--"] [data-testid="msg-meta"] {
+  filter: blur(var(--nb-blur)) !important;
+  transition: filter var(--nb-duration) ease !important;
+}
+html[data-nb-active="true"][data-nb-reveal="hover"]:is([data-nb-messages="true"],[data-nb-media="true"]) #main [data-id^="grouped-sticker--"] [data-testid="grouped-sticker-item"]:hover,
+html[data-nb-active="true"][data-nb-reveal="hover"]:is([data-nb-messages="true"],[data-nb-media="true"]) #main [data-id^="grouped-sticker--"] [data-testid="msg-meta"]:hover {
+  filter: none !important;
+}
+html[data-nb-active="true"][data-nb-reveal="hover"] #main [data-id^="grouped-sticker--"] [data-testid="grouped-sticker-item"]:hover :is(img,video,canvas) {
+  filter: none !important;
+}
+

@@ -538,6 +538,38 @@
     }
   }
 
+
+  /* 0.1.9 — Arquivadas reais, identificadas por archived-drawer/archived-chatlist. */
+  function markRealArchivedList() {
+    const list = document.querySelector('[data-testid="archived-drawer"] [data-testid="archived-chatlist"]');
+    if (!list) return;
+    for (const node of list.querySelectorAll(
+      '[data-testid="cell-frame-title"] [title], [data-testid="cell-frame-label"] [title]'
+    )) {
+      if (node instanceof HTMLElement) markNameNode(node, '118px');
+    }
+    for (const image of list.querySelectorAll('[data-testid="cell-frame-container"] img:not(.emoji)')) {
+      if (image instanceof HTMLImageElement && !image.dataset.nbAvatarImage) tagAvatar(image);
+    }
+  }
+
+  /* Mensagem fixada: os textos e o tipo da mensagem compartilham uma faixa
+     próxima ao cabeçalho, sem envolver o ícone de fixação. */
+  function markPinnedBarFromMessageSymbol() {
+    const main = document.getElementById('main');
+    const header = main?.querySelector('header');
+    if (!main || !header) return;
+    const headerBottom = header.getBoundingClientRect().bottom;
+    for (const symbol of main.querySelectorAll('[data-testid="chat-msg-symbol"]')) {
+      if (symbol.closest('[data-testid="msg-container"], [data-testid="archived-chatlist"]')) continue;
+      const box = symbol.getBoundingClientRect();
+      if (box.width <= 0 || box.top < headerBottom - 12 || box.top > headerBottom + 140) continue;
+      const content = symbol.parentElement;
+      if (!content || !content.querySelector('span[dir="ltr"], span[dir="auto"]')) continue;
+      content.dataset.nbPinnedPreview = 'true';
+    }
+  }
+
   function scanDom() {
     scanScheduled = false;
     markNames();
@@ -547,6 +579,8 @@
     markPinnedPreview();
     markAvatars();
     markReplyPreviews();
+    markRealArchivedList();
+    markPinnedBarFromMessageSymbol();
   }
 
   function scheduleScan() {

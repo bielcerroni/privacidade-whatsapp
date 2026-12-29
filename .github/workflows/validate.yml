@@ -31,3 +31,12 @@ jobs:
           assert not m.get('host_permissions')
           assert m['permissions']==['storage']
           PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install pytest playwright
+          python -m playwright install --with-deps chromium
+      - name: Run Chromium regression tests
+        run: python -m pytest -q tests/

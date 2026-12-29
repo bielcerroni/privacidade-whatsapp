@@ -52,7 +52,7 @@ def test_manifest_and_assets():
 
 def test_chromium_privacy_and_hover():
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         context = browser.new_context(viewport={'width':1024,'height':900})
         try:
             wa = context.new_page()
@@ -139,7 +139,7 @@ def test_chromium_privacy_and_hover():
 
 def test_dynamic_group_avatar_and_popup():
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         context = browser.new_context(viewport={'width':1024,'height':900})
         try:
             wa = context.new_page()
@@ -177,7 +177,7 @@ def test_dynamic_group_avatar_and_popup():
 def test_header_name_hover_through_overlay():
     """Uma camada clicável por cima do título não deve bloquear sua revelação."""
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         context = browser.new_context(viewport={'width':1024,'height':900})
         try:
             wa = context.new_page()
@@ -211,7 +211,7 @@ def test_header_name_hover_through_overlay():
 def test_reply_preview_inserted_after_composer_load():
     """O trecho de resposta deve ficar protegido, sem borrar o X de cancelar."""
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         try:
             page = browser.new_page(viewport={'width':1024,'height':900})
             setup_wa(page)
@@ -246,7 +246,7 @@ def test_reply_preview_inserted_after_composer_load():
 def test_new_and_replaced_contact_photo_protected_before_dom_scan():
     """A foto de um contato novo não pode aparecer nítida nem por um frame."""
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         try:
             page = browser.new_page(viewport={'width':1024,'height':900})
             setup_wa(page)
@@ -282,7 +282,7 @@ def test_new_and_replaced_contact_photo_protected_before_dom_scan():
 def test_sticker_emoji_hover_clears_media_and_bubble_filters():
     """Hover da figurinha revela a imagem e a bolha, mesmo sob overlay."""
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         try:
             page = browser.new_page(viewport={'width':1024,'height':900})
             setup_wa(page)
@@ -324,7 +324,7 @@ def test_shortcut_alt_x_manifest_and_popup():
 def test_archived_chats_are_protected_separately_from_pane_side():
     """Arquivadas usa painel próprio; nomes, prévias, horários e avatares ficam protegidos."""
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         try:
             page = browser.new_page(viewport={'width':1024,'height':900})
             setup_wa(page)
@@ -359,7 +359,7 @@ def test_archived_chats_are_protected_separately_from_pane_side():
 def test_group_participant_subtitle_and_pinned_strip_blur_without_controls():
     """Protege linha dos participantes e mensagem fixada, sem borrar o ícone de pin."""
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium', headless=True, args=['--no-sandbox'])
+        browser = playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, headless=True, args=['--no-sandbox'])
         try:
             page = browser.new_page(viewport={'width':1024,'height':900})
             setup_wa(page)
